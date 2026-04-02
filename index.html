@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIRSTBASE - Freight & Handling Quote</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #1B3A6B;
+    --gold: #C8960A;
+    --navy-light: #e8edf5;
+    --gold-light: #fdf6e3;
+    --navy-mid: #2d5499;
+    --text: #1a1a1a;
+    --muted: #5a6a7a;
+    --border: #c8d4e3;
+    --white: #ffffff;
+  }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f4f6fa;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    font-size: 13px;
+  }
+
+  .page { max-width: 860px; margin: 0 auto; }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    background: var(--navy); border-radius: 10px 10px 0 0;
+    padding: 10px 14px;
+  }
+  .toolbar-spacer { flex: 1; }
+  .toolbar label { font-size: 11px; color: #a0b4cc; margin-right: 3px; }
+  .toolbar select, .toolbar input[type="date"] {
+    font-size: 12px; padding: 4px 8px; height: 30px;
+    border: 1px solid #2d5499; border-radius: 6px;
+    background: #0e2547; color: #cce0f5; font-family: inherit;
+  }
+  .toolbar select:focus, .toolbar input[type="date"]:focus { outline: none; border-color: var(--gold); }
+  .btn {
+    font-size: 12px; font-weight: 600; padding: 0 14px; height: 30px;
+    border-radius: 6px; cursor: pointer; border: none;
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: inherit; letter-spacing: .01em;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-reset { background: #2d5499; color: #cce0f5; border: 1px solid #4a72b8; }
+  .btn-reset:hover { background: #3a69b8; }
+  .btn-xl { background: var(--gold); color: #1a0f00; }
+  .btn-xl:hover { background: #e0a800; }
+  .btn-pdf { background: var(--white); color: var(--navy); border: 1px solid #cce0f5; }
+  .btn-pdf:hover { background: var(--navy-light); }
+
+  /* ── Quote card ── */
+  .quote-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    overflow: hidden;
+  }
+
+  /* Header band */
+  .q-header {
+    background: var(--navy);
+    color: var(--white);
+    padding: 18px 24px 14px;
+    display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .q-company { font-size: 20px; font-weight: 700; letter-spacing: .01em; color: var(--white); }
+  .q-subtitle { font-size: 11px; color: #8aaecf; margin-top: 2px; text-transform: uppercase; letter-spacing: .08em; }
+  .q-date-block { text-align: right; }
+  .q-date-label { font-size: 10px; color: #8aaecf; text-transform: uppercase; letter-spacing: .06em; }
+  .q-date-val { font-size: 15px; font-weight: 600; color: var(--white); margin-top: 2px; }
+
+  /* Gold divider */
+  .gold-bar { height: 4px; background: var(--gold); }
+
+  /* Info grid: CLIENT / SHIP FROM / SHIP TO */
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+  }
+  .info-col { padding: 16px 20px; border-right: 1px solid var(--border); }
+  .info-col:last-child { border-right: none; }
+  .info-col-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--navy); margin-bottom: 10px;
+    padding-bottom: 6px; border-bottom: 2px solid var(--gold);
+    display: inline-block;
+  }
+  .info-row { display: flex; gap: 6px; margin-bottom: 5px; align-items: baseline; }
+  .info-key { font-size: 10px; color: var(--muted); white-space: nowrap; min-width: 90px; }
+  .info-val input, .info-val {
+    font-size: 12px; font-weight: 500; color: var(--text);
+    background: transparent; border: none; outline: none;
+    border-bottom: 1px dashed transparent;
+    font-family: inherit; width: 100%;
+    padding: 1px 2px;
+  }
+  .info-val input:hover, .info-val input:focus {
+    border-bottom-color: var(--gold);
+    background: var(--gold-light);
+    border-radius: 3px 3px 0 0;
+  }
+
+  /* Shipment meta row */
+  .meta-row {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    background: var(--navy-light);
+    border-bottom: 1px solid var(--border);
+  }
+  .meta-cell { padding: 10px 20px; border-right: 1px solid var(--border); }
+  .meta-cell:last-child { border-right: none; }
+  .meta-cell-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .meta-cell-val input {
+    font-size: 13px; font-weight: 600; color: var(--navy);
+    background: transparent; border: none; outline: none;
+    border-bottom: 1px dashed transparent; font-family: inherit; width: 100%;
+    padding: 1px 2px;
+  }
+  .meta-cell-val input:hover, .meta-cell-val input:focus {
+    border-bottom-color: var(--gold); background: var(--gold-light); border-radius: 3px 3px 0 0;
+  }
+
+  /* Line items table */
+  .items-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--navy); }
+  thead th {
+    color: #cce0f5; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .07em;
+    padding: 10px 16px; text-align: left;
+  }
+  thead th.r { text-align: right; }
+  tbody tr { border-bottom: 1px solid #e8edf5; }
+  tbody tr:nth-child(even) { background: #f8fafd; }
+  tbody tr:hover { background: var(--navy-light); }
+  tbody td { padding: 9px 16px; color: var(--text); font-size: 13px; }
+  tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .editable { cursor: text; }
+  input.cell-edit {
+    width: 100%; background: transparent; border: none; outline: none;
+    font-size: 13px; color: var(--text); font-family: inherit; padding: 0;
+    text-align: inherit;
+  }
+  .del-btn {
+    background: none; border: none; cursor: pointer;
+    color: #b0bec8; font-size: 12px; padding: 2px 6px; border-radius: 4px;
+  }
+  .del-btn:hover { color: #c0392b; background: #fdecea; }
+  .add-row-btn {
+    width: 100%; background: none; border: none;
+    border-top: 1px dashed var(--border);
+    padding: 9px; font-size: 12px; color: var(--navy-mid);
+    cursor: pointer; font-family: inherit; text-align: left;
+    padding-left: 16px;
+  }
+  .add-row-btn:hover { background: var(--navy-light); color: var(--navy); }
+
+  /* Total row */
+  .total-bar {
+    display: flex; justify-content: flex-end; align-items: center; gap: 0;
+    background: var(--navy);
+  }
+  .total-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .07em; color: #8aaecf;
+    padding: 12px 20px;
+  }
+  .total-val {
+    font-size: 22px; font-weight: 700; color: var(--white);
+    background: var(--gold); padding: 12px 24px;
+    min-width: 130px; text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Footer note */
+  .q-footer {
+    padding: 10px 20px; font-size: 10px; color: var(--muted);
+    border-top: 1px solid var(--border); text-align: center;
+  }
+
+  .empty-msg { text-align: center; padding: 20px; color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 620px) {
+    .info-grid { grid-template-columns: 1fr; }
+    .info-col { border-right: none; border-bottom: 1px solid var(--border); }
+    .meta-row { grid-template-columns: 1fr; }
+    .meta-cell { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <label>Currency</label>
+    <select id="curSel" onchange="onCurrencyChange()">
+      <option value="EUR">€ EUR</option>
+      <option value="GBP">£ GBP</option>
+      <option value="CAD">$ CAD</option>
+      <option value="USD">$ USD</option>
+
+    </select>
+    <label style="margin-left:8px">Date</label>
+    <input type="date" id="dateSel" value="2026-03-27" onchange="syncDate()">
+    <div class="toolbar-spacer"></div>
+    <button class="btn btn-reset" onclick="resetAll()">↺ Reset</button>
+    <button class="btn btn-xl" onclick="dlExcel()">↓ Excel</button>
+    <button class="btn btn-pdf" onclick="dlPDF()">↓ PDF</button>
+  </div>
+
+  <!-- Quote card -->
+  <div class="quote-card">
+
+    <!-- Header -->
+    <div class="q-header">
+      <div>
+        <div class="q-company">FIRSTBASE</div>
+        <div class="q-subtitle">Freight &amp; Handling Quote</div>
+      </div>
+      <div class="q-date-block">
+        <div class="q-date-label">Quote Date</div>
+        <div class="q-date-val" id="dispDate">03/27/2026</div>
+      </div>
+    </div>
+    <div class="gold-bar"></div>
+
+    <!-- Client / Ship From / Ship To -->
+    <div class="info-grid">
+      <!-- CLIENT -->
+      <div class="info-col">
+        <div class="info-col-label">Client</div>
+        <div class="info-row">
+          <span class="info-key">Name</span>
+          <span class="info-val"><input id="clientName" type="text" placeholder="—"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Address</span>
+          <span class="info-val"><input id="clientAddr" type="text" placeholder="—"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Country</span>
+          <span class="info-val"><input id="clientCountry" type="text" placeholder="—"></span>
+        </div>
+      </div>
+      <!-- SHIP FROM -->
+      <div class="info-col">
+        <div class="info-col-label">Ship From</div>
+        <div class="info-row">
+          <span class="info-key">Shipper</span>
+          <span class="info-val"><input id="fromName" type="text" value="UK GEODIS (FIRSTBASE)"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Address</span>
+          <span class="info-val"><input id="fromAddr" type="text" value="Unit 10, Richardson Way, CV2 2TA, Coventry"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Country</span>
+          <span class="info-val"><input id="fromCountry" type="text" value="England"></span>
+        </div>
+      </div>
+      <!-- SHIP TO -->
+      <div class="info-col">
+        <div class="info-col-label">Ship To</div>
+        <div class="info-row">
+          <span class="info-key">Receiver</span>
+          <span class="info-val"><input id="toName" type="text" placeholder="—"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Address</span>
+          <span class="info-val"><input id="toAddr" type="text" placeholder="—"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Country</span>
+          <span class="info-val"><input id="toCountry" type="text" placeholder="—"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shipment meta -->
+    <div class="meta-row">
+      <div class="meta-cell">
+        <div class="meta-cell-label">Total Weight (KG)</div>
+        <div class="meta-cell-val"><input id="metaWeight" type="number" min="0" step="any" placeholder="0"></div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-cell-label">No. of Pallets</div>
+        <div class="meta-cell-val"><input id="metaPallets" type="number" min="0" step="1" placeholder="0"></div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-cell-label">ETA (Business Days)</div>
+        <div class="meta-cell-val"><input id="metaETA" type="number" min="0" step="1" placeholder="0"></div>
+      </div>
+    </div>
+
+    <!-- Line items -->
+    <div class="items-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th class="r">Per Qty</th>
+            <th class="r">Qty</th>
+            <th class="r">Price</th>
+            <th style="width:36px"></th>
+          </tr>
+        </thead>
+        <tbody id="itemBody"></tbody>
+      </table>
+      <button class="add-row-btn" onclick="addRow()">+ Add line item</button>
+    </div>
+
+    <!-- Total -->
+    <div class="total-bar">
+      <div class="total-label">Total Quote</div>
+      <div class="total-val" id="totalVal">€45.00</div>
+    </div>
+
+    <div class="q-footer">
+      All prices are estimates and subject to final confirmation. &nbsp;|&nbsp; FIRSTBASE Logistics
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const RATES = { EUR:1, USD:1.08, GBP:0.86, CAD:1.48 };
+const SYM   = { EUR:'€', USD:'$', GBP:'£', CAD:'$' };
+
+const HANDLING_PRICES = {
+  EUR: { eu: 15, uk: 15 },
+  GBP: { eu: 12, uk: 12 },
+  CAD: { eu: 30, uk: 30 },
+  USD: { eu: 20, uk: 20 },
+};
+
+const DEF_ROWS = [
+  { desc:'Handling Fee', perQty:15, qty:3, isHandlingEU: true },
+  { desc:'Freight Cost',      perQty:0,  qty:1 },
+];
+let rows = JSON.parse(JSON.stringify(DEF_ROWS));
+
+const gc  = () => document.getElementById('curSel').value;
+const gr  = () => RATES[gc()];
+const gs  = () => SYM[gc()];
+const fmt = (v) => gs() + (+v).toFixed(2);
+const esc = s  => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function onCurrencyChange() {
+  const cur = gc();
+  const hp  = HANDLING_PRICES[cur];
+  rows.forEach(r => {
+    if (r.isHandlingEU) r.perQty = hp.eu;
+    if (r.isHandlingUK) r.perQty = hp.uk;
+  });
+  render();
+}
+
+function syncDate() {
+  const raw = document.getElementById('dateSel').value; // yyyy-mm-dd
+  if (!raw) return;
+  const [y,m,d] = raw.split('-');
+  document.getElementById('dispDate').textContent = `${m}/${d}/${y}`;
+}
+
+function render() {
+  const tb = document.getElementById('itemBody');
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="5" class="empty-msg">No line items.</td></tr>`; upd(); return; }
+  tb.innerHTML = rows.map((r, i) => {
+    const price = r.perQty * r.qty;
+    return `<tr>
+      <td class="editable" onclick="ec(this,${i},'desc')">${esc(r.desc)}</td>
+      <td class="editable r" onclick="ec(this,${i},'perQty')">${fmt(r.perQty)}</td>
+      <td class="editable r" onclick="ec(this,${i},'qty')">${r.qty}</td>
+      <td class="r">${fmt(price)}</td>
+      <td><button class="del-btn" onclick="delRow(${i})">✕</button></td>
+    </tr>`;
+  }).join('');
+  upd();
+}
+
+function ec(td, i, f) {
+  if (td.querySelector('input')) return;
+  const cur = rows[i][f];
+  const dv  = (f === 'perQty') ? (+cur).toFixed(2) : String(cur);
+  td.innerHTML = `<input class="cell-edit" type="${f==='desc'?'text':'number'}" value="${esc(dv)}" step="any" min="0" style="text-align:${f==='desc'?'left':'right'}">`;
+  const inp = td.querySelector('input');
+  inp.focus(); inp.select();
+  const save = () => {
+    const v = inp.value;
+    if      (f === 'desc')   rows[i].desc   = v.trim() || rows[i].desc;
+    else if (f === 'perQty') rows[i].perQty = parseFloat(v) || 0;
+    else                     rows[i].qty    = parseFloat(v) || 0;
+    render();
+  };
+  inp.addEventListener('blur', save);
+  inp.addEventListener('keydown', e => { if(e.key==='Enter') inp.blur(); if(e.key==='Escape') render(); });
+}
+
+function upd() {
+  const tot = rows.reduce((s,r) => s + r.perQty * r.qty, 0);
+  document.getElementById('totalVal').textContent = gs() + tot.toFixed(2);
+}
+
+function addRow() { rows.push({ desc:'New item', perQty:0, qty:1 }); render(); }
+function delRow(i) { rows.splice(i,1); render(); }
+
+function resetAll() {
+  rows = JSON.parse(JSON.stringify(DEF_ROWS));
+  document.getElementById('curSel').value   = 'EUR';
+  document.getElementById('dateSel').value  = '2026-03-27';
+  document.getElementById('dispDate').textContent = '03/27/2026';
+  document.getElementById('clientName').value    = '';
+  document.getElementById('clientAddr').value    = '';
+  document.getElementById('clientCountry').value = '';
+  document.getElementById('fromName').value      = 'UK GEODIS (FIRSTBASE)';
+  document.getElementById('fromAddr').value      = 'Unit 10, Richardson Way, CV2 2TA, Coventry';
+  document.getElementById('fromCountry').value   = 'England';
+  document.getElementById('toName').value        = '';
+  document.getElementById('toAddr').value        = '';
+  document.getElementById('toCountry').value     = '';
+  document.getElementById('metaWeight').value    = '';
+  document.getElementById('metaPallets').value   = '';
+  document.getElementById('metaETA').value       = '';
+  render();
+}
+
+function getFieldVal(id) { return document.getElementById(id).value || '—'; }
+
+function dlExcel() {
+  const c = gc(), s = gs();
+  const tot = rows.reduce((a,r2)=>a+r2.perQty*r2.qty,0);
+  const wb = XLSX.utils.book_new();
+  const data = [
+    ['FIRSTBASE – Freight & Handling Quote'],
+    ['Quote Date', document.getElementById('dispDate').textContent],
+    [],
+    ['CLIENT'],
+    ['Name',    getFieldVal('clientName')],
+    ['Address', getFieldVal('clientAddr')],
+    ['Country', getFieldVal('clientCountry')],
+    [],
+    ['SHIP FROM'],
+    ['Shipper', getFieldVal('fromName')],
+    ['Address',          getFieldVal('fromAddr')],
+    ['Country',getFieldVal('fromCountry')],
+    [],
+    ['SHIP TO'],
+    ['Receiver', getFieldVal('toName')],
+    ['Address',          getFieldVal('toAddr')],
+    ['Country',getFieldVal('toCountry')],
+    [],
+    ['Total Weight (KG)', getFieldVal('metaWeight')],
+    ['No. of Pallets', getFieldVal('metaPallets')],
+    ['ETA (Business Days)', getFieldVal('metaETA')],
+    [],
+    ['Description', `Per Qty (${c})`, 'Qty', `Price (${c})`],
+    ...rows.map(r2=>[r2.desc, +r2.perQty.toFixed(2), r2.qty, +(r2.perQty*r2.qty).toFixed(2)]),
+    [],
+    ['', '', 'Total Quote', +tot.toFixed(2)],
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'Quote');
+  XLSX.writeFile(wb, 'FIRSTBASE_Freight_Handling_Quote.xlsx');
+}
+
+async function dlPDF() {
+  const btn = document.querySelector('.btn-pdf');
+  const orig = btn.textContent;
+  btn.textContent = 'Generating…';
+  btn.disabled = true;
+
+  try {
+    const card = document.querySelector('.quote-card');
+
+    const canvas = await html2canvas(card, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const margin = 10;
+    const usableW = pageW - margin * 2;
+    const imgH = (canvas.height / canvas.width) * usableW;
+
+    let yPos = margin;
+    let remainH = imgH;
+
+    if (imgH <= pageH - margin * 2) {
+      pdf.addImage(imgData, 'PNG', margin, yPos, usableW, imgH);
+    } else {
+      while (remainH > 0) {
+        const sliceH = Math.min(remainH, pageH - margin * 2);
+        const srcY = (imgH - remainH) / imgH * canvas.height;
+        const srcH = sliceH / imgH * canvas.height;
+
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = canvas.width;
+        sliceCanvas.height = srcH;
+        sliceCanvas.getContext('2d').drawImage(canvas, 0, srcY, canvas.width, srcH, 0, 0, canvas.width, srcH);
+
+        pdf.addImage(sliceCanvas.toDataURL('image/png'), 'PNG', margin, margin, usableW, sliceH);
+        remainH -= sliceH;
+        if (remainH > 0) pdf.addPage();
+      }
+    }
+
+    pdf.save('FIRSTBASE_Freight_Handling_Quote.pdf');
+  } finally {
+    btn.textContent = orig;
+    btn.disabled = false;
+  }
+}
+
+render();
+</script>
+</body>
+</html>
